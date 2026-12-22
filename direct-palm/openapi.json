@@ -1,0 +1,1000 @@
+{
+   "components" : {
+      "headers" : {
+         "RetryAfter" : {
+            "description" : "Delay in seconds supplied by the busy service.",
+            "schema" : {
+               "minimum" : 0,
+               "type" : "integer"
+            }
+         }
+      },
+      "parameters" : {
+         "BiometricConsent" : {
+            "description" : "Required on consent-enforcing installations. Obtain a fresh assertion from the trusted issuer for the method, path, exact body bytes and bearer credential.",
+            "in" : "header",
+            "name" : "X-Veyns-Biometric-Consent",
+            "required" : false,
+            "schema" : {
+               "type" : "string"
+            }
+         },
+         "ClientEnrollmentId" : {
+            "in" : "path",
+            "name" : "clientEnrollmentId",
+            "required" : true,
+            "schema" : {
+               "$ref" : "#/components/schemas/SafeIdentifier"
+            }
+         }
+      },
+      "responses" : {
+         "Forbidden" : {
+            "content" : {
+               "application/json" : {
+                  "schema" : {
+                     "$ref" : "#/components/schemas/ApiError"
+                  }
+               }
+            },
+            "description" : "Insufficient scope, or the site's consent check rejected the request. BIOMETRIC_CONSENT_REQUIRED calls for a fresh assertion from the trusted issuer."
+         }
+      },
+      "schemas" : {
+         "ApiError" : {
+            "properties" : {
+               "code" : {
+                  "description" : "Optional machine-readable code, including BIOMETRIC_CONSENT_REQUIRED or SERVICE_BUSY.",
+                  "type" : "string"
+               },
+               "error" : {
+                  "description" : "Diagnostic text. Use the code field to drive application logic.",
+                  "type" : "string"
+               },
+               "message" : {
+                  "description" : "Diagnostic text. Use the code field to drive application logic.",
+                  "type" : "string"
+               },
+               "success" : {
+                  "const" : false,
+                  "type" : "boolean"
+               }
+            },
+            "type" : "object"
+         },
+         "AuthenticateResponse" : {
+            "properties" : {
+               "code" : {
+                  "description" : "Optional machine-readable result, including BIOMETRIC_STEP_UP_REQUIRED on HTTP 428.",
+                  "type" : "string"
+               },
+               "confidence" : {
+                  "description" : "Optional match score. May be null. Never require it or invent a value.",
+                  "type" : [
+                     "integer",
+                     "null"
+                  ]
+               },
+               "dualHandComplete" : {
+                  "description" : "False for identities still awaiting receipt acknowledgement",
+                  "type" : "boolean"
+               },
+               "dualHandRequired" : {
+                  "type" : "boolean"
+               },
+               "handsRequired" : {
+                  "description" : "Number of hands requested by the assurance policy.",
+                  "type" : "integer"
+               },
+               "matchedHand" : {
+                  "anyOf" : [
+                     {
+                        "$ref" : "#/components/schemas/HandSide"
+                     },
+                     {
+                        "type" : "null"
+                     }
+                  ]
+               },
+               "message" : {
+                  "type" : "string"
+               },
+               "outcome" : {
+                  "description" : "Can be rejected_before_execution.",
+                  "type" : "string"
+               },
+               "palmId" : {
+                  "anyOf" : [
+                     {
+                        "$ref" : "#/components/schemas/PalmId"
+                     },
+                     {
+                        "type" : "null"
+                     }
+                  ]
+               },
+               "retryAllowed" : {
+                  "description" : "Whether the server permits a new capture after rejection.",
+                  "type" : "boolean"
+               },
+               "success" : {
+                  "type" : "boolean"
+               },
+               "user" : {
+                  "deprecated" : true,
+                  "description" : "Compatibility identity details. Use the top-level palmId.",
+                  "properties" : {
+                     "enrolledAt" : {
+                        "format" : "date-time",
+                        "type" : [
+                           "string",
+                           "null"
+                        ]
+                     },
+                     "palmId" : {
+                        "$ref" : "#/components/schemas/PalmId"
+                     },
+                     "userId" : {
+                        "$ref" : "#/components/schemas/PalmId"
+                     }
+                  },
+                  "type" : [
+                     "object",
+                     "null"
+                  ]
+               },
+               "userId" : {
+                  "anyOf" : [
+                     {
+                        "$ref" : "#/components/schemas/PalmId"
+                     },
+                     {
+                        "type" : "null"
+                     }
+                  ],
+                  "deprecated" : true,
+                  "description" : "Compatibility alias of palmId. Use palmId in new integrations."
+               }
+            },
+            "required" : [
+               "success"
+            ],
+            "type" : "object"
+         },
+         "Base64" : {
+            "contentEncoding" : "base64",
+            "type" : "string"
+         },
+         "CaptureRequest" : {
+            "additionalProperties" : true,
+            "description" : "Complete JSON request from a provisioned Veyns capture client. Forward the original\nobject unchanged, including fields not listed in this public reference. The capture\nclient owns capture validation, current policy binding and enrollment recovery.\nThe schema alone cannot generate a valid capture.\nDo not flatten, filter, rebuild or replace the object with a photograph or palm ID.",
+            "minProperties" : 1,
+            "type" : "object"
+         },
+         "EnrollmentConflict" : {
+            "allOf" : [
+               {
+                  "$ref" : "#/components/schemas/EnrollmentError"
+               },
+               {
+                  "properties" : {
+                     "state" : {
+                        "const" : "RECONCILIATION_REQUIRED",
+                        "type" : "string"
+                     }
+                  },
+                  "required" : [
+                     "state"
+                  ],
+                  "type" : "object"
+               }
+            ]
+         },
+         "EnrollmentDuplicate" : {
+            "allOf" : [
+               {
+                  "$ref" : "#/components/schemas/EnrollmentError"
+               },
+               {
+                  "properties" : {
+                     "duplicate" : {
+                        "const" : true,
+                        "type" : "boolean"
+                     }
+                  },
+                  "required" : [
+                     "duplicate"
+                  ],
+                  "type" : "object"
+               }
+            ]
+         },
+         "EnrollmentError" : {
+            "properties" : {
+               "code" : {
+                  "type" : "string"
+               },
+               "dualHandComplete" : {
+                  "type" : "boolean"
+               },
+               "dualHandRequired" : {
+                  "type" : "boolean"
+               },
+               "enrolledHands" : {
+                  "items" : {
+                     "$ref" : "#/components/schemas/HandSide"
+                  },
+                  "type" : "array"
+               },
+               "error" : {
+                  "type" : "string"
+               },
+               "success" : {
+                  "const" : false,
+                  "type" : "boolean"
+               }
+            },
+            "type" : "object"
+         },
+         "EnrollmentOutcomeUnknown" : {
+            "allOf" : [
+               {
+                  "$ref" : "#/components/schemas/EnrollmentError"
+               },
+               {
+                  "properties" : {
+                     "clientEnrollmentId" : {
+                        "$ref" : "#/components/schemas/SafeIdentifier"
+                     },
+                     "enrollmentOutcomeUnknown" : {
+                        "const" : true,
+                        "type" : "boolean"
+                     },
+                     "retryable" : {
+                        "const" : true,
+                        "type" : "boolean"
+                     },
+                     "state" : {
+                        "const" : "OUTCOME_UNKNOWN",
+                        "type" : "string"
+                     }
+                  },
+                  "required" : [
+                     "success",
+                     "state",
+                     "retryable",
+                     "enrollmentOutcomeUnknown",
+                     "clientEnrollmentId"
+                  ],
+                  "type" : "object"
+               }
+            ]
+         },
+         "EnrollmentProcessing" : {
+            "properties" : {
+               "clientEnrollmentId" : {
+                  "$ref" : "#/components/schemas/SafeIdentifier"
+               },
+               "retryable" : {
+                  "const" : true,
+                  "type" : "boolean"
+               },
+               "state" : {
+                  "const" : "PROCESSING",
+                  "type" : "string"
+               },
+               "success" : {
+                  "const" : false,
+                  "type" : "boolean"
+               }
+            },
+            "required" : [
+               "success",
+               "state",
+               "retryable",
+               "clientEnrollmentId"
+            ],
+            "type" : "object"
+         },
+         "EnrollmentReceiptEnvelope" : {
+            "description" : "Protected receipt for the originating capture client. Preserve and forward the complete object. This receipt confirms delivery only.",
+            "properties" : {
+               "ciphertext" : {
+                  "$ref" : "#/components/schemas/Base64"
+               },
+               "contentAlgorithm" : {
+                  "const" : "AES-256-GCM",
+                  "type" : "string"
+               },
+               "encryptedKey" : {
+                  "$ref" : "#/components/schemas/Base64"
+               },
+               "iv" : {
+                  "$ref" : "#/components/schemas/Base64"
+               },
+               "keyAlgorithm" : {
+                  "const" : "RSA-OAEP-256-MGF1-SHA1",
+                  "type" : "string"
+               },
+               "version" : {
+                  "const" : 1,
+                  "type" : "integer"
+               }
+            },
+            "type" : "object"
+         },
+         "EnrollmentSuccess" : {
+            "properties" : {
+               "clientEnrollmentId" : {
+                  "type" : [
+                     "string",
+                     "null"
+                  ]
+               },
+               "dualHandComplete" : {
+                  "type" : "boolean"
+               },
+               "dualHandRequired" : {
+                  "type" : "boolean"
+               },
+               "enrolledHands" : {
+                  "items" : {
+                     "$ref" : "#/components/schemas/HandSide"
+                  },
+                  "type" : "array"
+               },
+               "enrollmentReceipt" : {
+                  "anyOf" : [
+                     {
+                        "$ref" : "#/components/schemas/EnrollmentReceiptEnvelope"
+                     },
+                     {
+                        "type" : "null"
+                     }
+                  ]
+               },
+               "message" : {
+                  "type" : "string"
+               },
+               "palmId" : {
+                  "$ref" : "#/components/schemas/PalmId"
+               },
+               "receiptDigest" : {
+                  "description" : "SHA-256 of the receipt plaintext (dual-hand profile).",
+                  "pattern" : "^[0-9a-f]{64}$",
+                  "type" : [
+                     "string",
+                     "null"
+                  ]
+               },
+               "replayed" : {
+                  "description" : "True when a stored response was replayed",
+                  "type" : "boolean"
+               },
+               "success" : {
+                  "const" : true,
+                  "type" : "boolean"
+               },
+               "userId" : {
+                  "$ref" : "#/components/schemas/PalmId",
+                  "deprecated" : true,
+                  "description" : "Compatibility alias of palmId. Use palmId in new integrations."
+               }
+            },
+            "required" : [
+               "success",
+               "palmId",
+               "userId"
+            ],
+            "type" : "object"
+         },
+         "HandSide" : {
+            "enum" : [
+               "LEFT",
+               "RIGHT"
+            ],
+            "type" : "string"
+         },
+         "PalmId" : {
+            "description" : "Opaque server-generated identity. Map the assigned origin and this value to the local record.",
+            "example" : "u_9c1f2e3d4b5a69788796a5b4c3d2e1",
+            "pattern" : "^u_[0-9a-f]{30}$",
+            "type" : "string"
+         },
+         "ReceiptAckRequest" : {
+            "properties" : {
+               "receiptDigest" : {
+                  "pattern" : "^[0-9a-f]{64}$",
+                  "type" : "string"
+               },
+               "signature" : {
+                  "allOf" : [
+                     {
+                        "$ref" : "#/components/schemas/Base64"
+                     }
+                  ],
+                  "description" : "SHA256withRSA over `veyns.enrollment-ack.v1\\n<clientEnrollmentId>\\n<terminalId>\\n<receiptDigest>`."
+               },
+               "terminalId" : {
+                  "$ref" : "#/components/schemas/SafeIdentifier"
+               }
+            },
+            "required" : [
+               "terminalId",
+               "receiptDigest",
+               "signature"
+            ],
+            "type" : "object"
+         },
+         "ReceiptRecoveryRequest" : {
+            "properties" : {
+               "signature" : {
+                  "allOf" : [
+                     {
+                        "$ref" : "#/components/schemas/Base64"
+                     }
+                  ],
+                  "description" : "SHA256withRSA over `veyns.enrollment-recover.v1\\n<clientEnrollmentId>\\n<terminalId>`."
+               },
+               "terminalId" : {
+                  "$ref" : "#/components/schemas/SafeIdentifier"
+               }
+            },
+            "required" : [
+               "terminalId",
+               "signature"
+            ],
+            "type" : "object"
+         },
+         "SafeIdentifier" : {
+            "description" : "1 to 128 characters from `A-Z a-z 0-9 . _ : -`, starting alphanumeric.",
+            "pattern" : "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+            "type" : "string"
+         }
+      },
+      "securitySchemes" : {
+         "BearerToken" : {
+            "description" : "Keep the token on the company backend. The x-required-scopes field lists the scope for each operation.",
+            "scheme" : "bearer",
+            "type" : "http"
+         }
+      }
+   },
+   "info" : {
+      "contact" : {
+         "name" : "Veyns"
+      },
+      "description" : "API reference for backend integrations using a provisioned Veyns capture client.\nUse the assigned HTTPS base URL and an API token with the required operation scope.\nFor all four operations, use an identity installation that issues the enroll scope\n(payment module disabled). Direct identification requires an identification-enabled\nserver mode. The site operator supplies its capture and enrollment policy.\nCapture requests are forwarded intact. Response schemas and recovery requests are\nspecified below. The capture producer contract is supplied during provisioning.\n\nThe API returns an opaque palmId. Your application owns the relationship between\nthat identifier and its own user records, pending actions and sessions. Credentials\non the same deployment share an identity population. Scopes do not isolate customers.\nSeparate customer accounts and request-bound result delivery are not provided by\nthis API. Integration access requires a provisioned deployment and capture client.\n\nOn a deployment with biometric consent enforcement enabled, enrollment,\nauthentication, recovery and ACK POSTs also require X-Veyns-Biometric-Consent,\na short-lived request-bound assertion issued by its trusted Identity companion.\nMissing, stale, replayed or invalid consent returns HTTP 403 with code\nBIOMETRIC_CONSENT_REQUIRED. A consent Boolean from a client is insufficient.\nObtain the deployment's consent integration profile before sending biometric data.\nThis control is additional to the normal Bearer credential and request checks.",
+      "summary" : "Palm authentication and enrollment.",
+      "title" : "Veyns Palm API",
+      "version" : "3.0.0",
+      "x-integration-kit-version" : "0.1.1"
+   },
+   "openapi" : "3.1.0",
+   "paths" : {
+      "/api/tee/templates/enroll/unique" : {
+         "post" : {
+            "description" : "Submit the complete enrollment JSON produced by the provisioned Veyns capture client.\nThe client manages capture, the enrollment attempt ID and protected recovery state.\nDuplicate palms are rejected. With dual-hand enrollment, both hands belong to one\nidentity and the receipt must be acknowledged before authentication is enabled.\n\nA successful submission is not delivery confirmation. Return the entire response\nto the originating capture client. After a timeout or lost response, preserve the\nsame clientEnrollmentId, request, terminal and recovery key. An identical retry\nreplays the stored response. Changed request contents conflict. Recover the original\nattempt instead of enrolling again under a new ID.",
+            "operationId" : "enrollUnique",
+            "parameters" : [
+               {
+                  "$ref" : "#/components/parameters/BiometricConsent"
+               }
+            ],
+            "requestBody" : {
+               "content" : {
+                  "application/json" : {
+                     "schema" : {
+                        "$ref" : "#/components/schemas/CaptureRequest"
+                     }
+                  }
+               },
+               "required" : true
+            },
+            "responses" : {
+               "200" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentSuccess"
+                        }
+                     }
+                  },
+                  "description" : "Enrollment created or replayed. Dual-hand enrollment still requires receipt acknowledgement."
+               },
+               "400" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentError"
+                        }
+                     }
+                  },
+                  "description" : "Invalid request or biometric payload."
+               },
+               "401" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Missing, invalid, expired or revoked API token."
+               },
+               "403" : {
+                  "$ref" : "#/components/responses/Forbidden"
+               },
+               "409" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "oneOf" : [
+                              {
+                                 "$ref" : "#/components/schemas/EnrollmentDuplicate"
+                              },
+                              {
+                                 "$ref" : "#/components/schemas/EnrollmentConflict"
+                              }
+                           ]
+                        }
+                     }
+                  },
+                  "description" : "Palm already enrolled (`duplicate: true`) or the enrollment needs operator reconciliation (`state: RECONCILIATION_REQUIRED`)."
+               },
+               "500" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Enrollment could not be completed. Preserve the original attempt until reconciled."
+               },
+               "503" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "anyOf" : [
+                              {
+                                 "$ref" : "#/components/schemas/EnrollmentOutcomeUnknown"
+                              },
+                              {
+                                 "$ref" : "#/components/schemas/ApiError"
+                              }
+                           ]
+                        }
+                     }
+                  },
+                  "description" : "The enrollment outcome can be unknown. Preserve the attempt and use signed recovery. Authorization unavailability and SERVICE_BUSY can also return this status.",
+                  "headers" : {
+                     "Retry-After" : {
+                        "$ref" : "#/components/headers/RetryAfter"
+                     }
+                  }
+               }
+            },
+            "security" : [
+               {
+                  "BearerToken" : []
+               }
+            ],
+            "summary" : "Enroll a palm identity",
+            "tags" : [
+               "Enrollment"
+            ],
+            "x-required-scopes" : [
+               "enroll"
+            ]
+         }
+      },
+      "/api/tee/templates/enrollments/{clientEnrollmentId}/ack" : {
+         "post" : {
+            "description" : "Submit the acknowledgement produced by the originating capture client after it\nhas durably saved, decrypted and verified the receipt. The client signs the original\nattempt ID, terminal ID and receipt digest with its recovery key. A successful\nresponse activates the identity. Retrying the same acknowledgement is idempotent.\nIf the response is lost, retain the receipt and retry that acknowledgement.\nThis confirms enrollment delivery. It does not authorize an application action.",
+            "operationId" : "acknowledgeEnrollment",
+            "parameters" : [
+               {
+                  "$ref" : "#/components/parameters/ClientEnrollmentId"
+               },
+               {
+                  "$ref" : "#/components/parameters/BiometricConsent"
+               }
+            ],
+            "requestBody" : {
+               "content" : {
+                  "application/json" : {
+                     "schema" : {
+                        "$ref" : "#/components/schemas/ReceiptAckRequest"
+                     }
+                  }
+               },
+               "required" : true
+            },
+            "responses" : {
+               "200" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "properties" : {
+                              "state" : {
+                                 "const" : "ACKED",
+                                 "type" : "string"
+                              },
+                              "success" : {
+                                 "const" : true,
+                                 "type" : "boolean"
+                              }
+                           },
+                           "required" : [
+                              "success",
+                              "state"
+                           ],
+                           "type" : "object"
+                        }
+                     }
+                  },
+                  "description" : "Identity activated."
+               },
+               "400" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Malformed JSON request."
+               },
+               "401" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Missing, invalid, expired or revoked API token."
+               },
+               "403" : {
+                  "$ref" : "#/components/responses/Forbidden"
+               },
+               "409" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentConflict"
+                        }
+                     }
+                  },
+                  "description" : "Receipt unknown, expired, or signature invalid."
+               },
+               "500" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Request failed. An enrollment outcome may be unknown. Preserve the attempt."
+               },
+               "503" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "API authorization is temporarily unavailable. Preserve any pending enrollment."
+               }
+            },
+            "security" : [
+               {
+                  "BearerToken" : []
+               }
+            ],
+            "summary" : "Confirm enrollment receipt delivery",
+            "tags" : [
+               "Enrollment"
+            ],
+            "x-required-scopes" : [
+               "enroll"
+            ]
+         }
+      },
+      "/api/tee/templates/enrollments/{clientEnrollmentId}/recover" : {
+         "post" : {
+            "description" : "Recover the stored response for a pending dual-hand enrollment using the original\nclientEnrollmentId and recovery key. The originating capture client supplies the\nsignature. Forward the complete response to that client for receipt verification.\nA 404 is not permission to create another enrollment. A 409 requires reconciliation\nof the original attempt. Acknowledged or expired receipts cannot be recovered here.",
+            "operationId" : "recoverEnrollment",
+            "parameters" : [
+               {
+                  "$ref" : "#/components/parameters/ClientEnrollmentId"
+               },
+               {
+                  "$ref" : "#/components/parameters/BiometricConsent"
+               }
+            ],
+            "requestBody" : {
+               "content" : {
+                  "application/json" : {
+                     "schema" : {
+                        "$ref" : "#/components/schemas/ReceiptRecoveryRequest"
+                     }
+                  }
+               },
+               "required" : true
+            },
+            "responses" : {
+               "200" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentSuccess"
+                        }
+                     }
+                  },
+                  "description" : "Stored enrollment response with `replayed: true`."
+               },
+               "202" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentProcessing"
+                        }
+                     }
+                  },
+                  "description" : "Enrollment is still processing. Retain the original attempt and key. Retry signed recovery later. Keep the company account link pending."
+               },
+               "400" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Malformed JSON request."
+               },
+               "401" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Missing, invalid, expired or revoked API token."
+               },
+               "403" : {
+                  "$ref" : "#/components/responses/Forbidden"
+               },
+               "404" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Enrollment receipt not found. Retain the original attempt for reconciliation."
+               },
+               "409" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/EnrollmentConflict"
+                        }
+                     }
+                  },
+                  "description" : "Receipt expired, already acknowledged, or invalid signature."
+               },
+               "500" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Request failed. An enrollment outcome may be unknown. Preserve the attempt."
+               },
+               "503" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "API authorization is temporarily unavailable. Preserve any pending enrollment."
+               }
+            },
+            "security" : [
+               {
+                  "BearerToken" : []
+               }
+            ],
+            "summary" : "Recover a lost enrollment receipt",
+            "tags" : [
+               "Enrollment"
+            ],
+            "x-required-scopes" : [
+               "enroll"
+            ]
+         }
+      },
+      "/api/v2/authenticate" : {
+         "post" : {
+            "description" : "Submit the complete JSON request produced by a provisioned Veyns capture client.\nTreat the capture request as opaque. Preserve all fields and values. This is not\nan image-upload endpoint. Creating a capture producer requires separate provisioning.\n\nCheck the match result even after HTTP 200. Accept only success: true\nwith a non-empty palmId. A false outcome can mean no match, an invalid capture,\nan incomplete enrollment or temporary unavailability. Do not branch on message\ntext or require a numeric confidence score. The response is identity evidence.\nYour backend binds the result to its own pending action and manages its session.\nNo signed assertion, callback or request-bound application result is issued.",
+            "operationId" : "authenticate",
+            "parameters" : [
+               {
+                  "$ref" : "#/components/parameters/BiometricConsent"
+               }
+            ],
+            "requestBody" : {
+               "content" : {
+                  "application/json" : {
+                     "schema" : {
+                        "$ref" : "#/components/schemas/CaptureRequest"
+                     }
+                  }
+               },
+               "required" : true
+            },
+            "responses" : {
+               "200" : {
+                  "content" : {
+                     "application/json" : {
+                        "examples" : {
+                           "matched" : {
+                              "value" : {
+                                 "confidence" : null,
+                                 "dualHandComplete" : true,
+                                 "dualHandRequired" : true,
+                                 "matchedHand" : "LEFT",
+                                 "message" : "Authentication successful",
+                                 "palmId" : "u_9c1f2e3d4b5a69788796a5b4c3d2e1",
+                                 "success" : true,
+                                 "user" : {
+                                    "enrolledAt" : "2026-09-01T09:12:44.120Z",
+                                    "palmId" : "u_9c1f2e3d4b5a69788796a5b4c3d2e1",
+                                    "userId" : "u_9c1f2e3d4b5a69788796a5b4c3d2e1"
+                                 },
+                                 "userId" : "u_9c1f2e3d4b5a69788796a5b4c3d2e1"
+                              }
+                           },
+                           "noMatch" : {
+                              "value" : {
+                                 "dualHandComplete" : false,
+                                 "dualHandRequired" : true,
+                                 "message" : "Authentication was not completed",
+                                 "success" : false
+                              }
+                           }
+                        },
+                        "schema" : {
+                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                        }
+                     }
+                  },
+                  "description" : "Match outcome."
+               },
+               "400" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                        }
+                     }
+                  },
+                  "description" : "The request is malformed or its capture is missing."
+               },
+               "401" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Missing, invalid, expired or revoked API token."
+               },
+               "403" : {
+                  "$ref" : "#/components/responses/Forbidden"
+               },
+               "409" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                        }
+                     }
+                  },
+                  "description" : "Capture policy mismatch or the server mode does not permit direct identification. Check the assigned profile and auth_only mode with the operator."
+               },
+               "422" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                        }
+                     }
+                  },
+                  "description" : "The server rejected the capture before completing identification."
+               },
+               "428" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                        }
+                     }
+                  },
+                  "description" : "The assurance policy requires a fresh two-hand capture for the pending operation."
+               },
+               "500" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Request failed. Deny the pending action."
+               },
+               "503" : {
+                  "content" : {
+                     "application/json" : {
+                        "schema" : {
+                           "$ref" : "#/components/schemas/ApiError"
+                        }
+                     }
+                  },
+                  "description" : "Authorization is unavailable or the service is busy. SERVICE_BUSY can include Retry-After.",
+                  "headers" : {
+                     "Retry-After" : {
+                        "$ref" : "#/components/headers/RetryAfter"
+                     }
+                  }
+               }
+            },
+            "security" : [
+               {
+                  "BearerToken" : []
+               }
+            ],
+            "summary" : "Authenticate a palm",
+            "tags" : [
+               "Authentication"
+            ],
+            "x-required-scopes" : [
+               "authenticate"
+            ]
+         }
+      }
+   },
+   "security" : [
+      {
+         "BearerToken" : []
+      }
+   ],
+   "servers" : [
+      {
+         "description" : "Assigned Veyns API origin",
+         "url" : "/"
+      }
+   ],
+   "tags" : [
+      {
+         "description" : "Identify an enrolled palm.",
+         "name" : "Authentication"
+      },
+      {
+         "description" : "Create an identity and confirm receipt delivery.",
+         "name" : "Enrollment"
+      }
+   ]
+}

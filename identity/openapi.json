@@ -1,0 +1,1338 @@
+{
+  "components": {
+    "schemas": {
+      "Acknowledgement": {
+        "additionalProperties": false,
+        "properties": {
+          "decision_id": {
+            "type": "string"
+          },
+          "operation_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "operation_id"
+        ],
+        "type": "object"
+      },
+      "Action": {
+        "additionalProperties": false,
+        "properties": {
+          "details": {
+            "description": "Optional object. Keep the canonical JSON representation within 2048 UTF-16 code units. Omitted details are treated as null when computing the digest.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "statement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement"
+        ],
+        "type": "object"
+      },
+      "Approval": {
+        "properties": {
+          "acknowledged": {
+            "type": "boolean"
+          },
+          "action": {
+            "properties": {
+              "details": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "digest": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "statement",
+              "digest"
+            ],
+            "type": "object"
+          },
+          "application": {
+            "type": "string"
+          },
+          "approval_url": {
+            "description": "Returned at creation. The fragment contains a private view token. Exclude it from logs and analytics.",
+            "format": "uri",
+            "type": "string"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Unix time in seconds.",
+            "type": "integer"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "decision_id": {
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "Unix time in seconds.",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "approval"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "requesting": {
+            "description": "The application's first registered origin, if available.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required_method": {
+            "const": "palm"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "verifying",
+              "approved",
+              "denied",
+              "cancelled",
+              "expired",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "challenge",
+          "required_method",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "ApprovalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "expires_in": {
+            "default": 300,
+            "maximum": 300,
+            "minimum": 30,
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$",
+            "type": "string"
+          },
+          "subject": {
+            "description": "The pairwise sub issued to this application at sign-in.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "idempotency_key",
+          "action"
+        ],
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "error_description": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OAuthTokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "expires_in": {
+            "description": "Access-token lifetime in seconds.",
+            "type": "integer"
+          },
+          "id_token": {
+            "description": "Signed ID token. Validate its signature, issuer, audience and expiry, plus the nonce bound to the original sign-in.",
+            "type": "string"
+          },
+          "refresh_token": {
+            "description": "Store the replacement refresh token after each successful refresh. The original authentication time is retained.",
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer"
+          }
+        },
+        "required": [
+          "id_token",
+          "access_token",
+          "token_type",
+          "expires_in",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "PreparedAuthorization": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "const": "S256"
+          },
+          "intent": {
+            "enum": [
+              "login",
+              "presence",
+              "action"
+            ]
+          },
+          "nonce": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "redirect_uri": {
+            "format": "uri",
+            "type": "string"
+          },
+          "required_method": {
+            "description": "Optional. Palm requires an admitted application and the login intent.",
+            "enum": [
+              "browser",
+              "palm"
+            ]
+          },
+          "response_mode": {
+            "enum": [
+              "query",
+              "web_message"
+            ]
+          },
+          "response_type": {
+            "const": "code"
+          },
+          "scope": {
+            "description": "Include openid in the space-separated scopes.",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "response_type",
+          "client_id",
+          "redirect_uri",
+          "scope",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "type": "object"
+      },
+      "TokenExchangeRequest": {
+        "oneOf": [
+          {
+            "properties": {
+              "client_id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "code_verifier": {
+                "type": "string"
+              },
+              "grant_type": {
+                "const": "authorization_code"
+              },
+              "redirect_uri": {
+                "format": "uri",
+                "type": "string"
+              }
+            },
+            "required": [
+              "grant_type",
+              "client_id",
+              "code",
+              "redirect_uri",
+              "code_verifier"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "client_id": {
+                "type": "string"
+              },
+              "grant_type": {
+                "const": "refresh_token"
+              },
+              "refresh_token": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "grant_type",
+              "client_id",
+              "refresh_token"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "accessToken": {
+        "description": "An access token issued for this regional application.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "applicationBackend": {
+        "description": "Registered client id and server-side application secret.",
+        "scheme": "basic",
+        "type": "http"
+      }
+    }
+  },
+  "externalDocs": {
+    "description": "Sign-in and approval guide",
+    "url": "https://id.veyns.io/developer-approvals.md"
+  },
+  "info": {
+    "description": "Use the regional issuer where your application is registered. The contract covers sign-in, browser action receipts and palm approval requests. Manage registration and verify domains at https://id.veyns.io/console. Palm access is granted separately by the Identity operator. A directory listing grants no Identity permissions. The version describes this partner document independently of the issuer release.",
+    "title": "Veyns ID partner API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/.well-known/openid-configuration": {
+      "get": {
+        "operationId": "discoverIssuer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Metadata for this regional issuer."
+          }
+        },
+        "security": [],
+        "summary": "Discover the issuer and its OAuth endpoints"
+      }
+    },
+    "/authorize": {
+      "get": {
+        "description": "Start a public-client sign-in with response_type=code, client_id, a registered redirect_uri, the openid scope and S256 PKCE. Bind state and nonce to the initiating session. For an action, send its statement and details in POST /v1/authorize/prepare and navigate to the returned URL.",
+        "operationId": "authorize",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "response_type",
+            "schema": {
+              "const": "code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "response_mode",
+            "schema": {
+              "enum": [
+                "query",
+                "web_message"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "redirect_uri",
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "description": "Include openid in the space-separated scopes.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nonce",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code_challenge",
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code_challenge_method",
+            "schema": {
+              "const": "S256"
+            }
+          },
+          {
+            "in": "query",
+            "name": "intent",
+            "schema": {
+              "enum": [
+                "login",
+                "presence"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "required_method",
+            "schema": {
+              "description": "Optional. Palm requires an admitted application and the login intent.",
+              "enum": [
+                "browser",
+                "palm"
+              ]
+            }
+          },
+          {
+            "description": "Opaque prepared transaction reference, as an alternative to initial authorization parameters.",
+            "in": "query",
+            "name": "request_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Standalone authorization page."
+          },
+          "302": {
+            "description": "Authorization error redirected to the registered query callback."
+          },
+          "303": {
+            "description": "Continue the regional transaction on the common Veyns website."
+          },
+          "400": {
+            "description": "Invalid request, application, redirect or expired transaction."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too many authorization requests."
+          }
+        },
+        "security": [],
+        "summary": "Open the regional authorization flow"
+      }
+    },
+    "/jwks.json": {
+      "get": {
+        "operationId": "getPublicKeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Public verification keys for this regional issuer."
+          }
+        },
+        "security": [],
+        "summary": "Read the issuer verification keys"
+      }
+    },
+    "/logout": {
+      "get": {
+        "description": "The regional issuer redirects the browser to the account page. The user signs out there. End the session in your application separately.",
+        "operationId": "openAccountSignOut",
+        "responses": {
+          "303": {
+            "description": "Continue to the Veyns ID account page."
+          }
+        },
+        "summary": "Open the account page to sign out"
+      }
+    },
+    "/revoke": {
+      "post": {
+        "operationId": "revokeToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "client_id",
+                  "token"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "client_id",
+                  "token"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The issuer returns the same response for a revoked, unknown or other client's token."
+          }
+        },
+        "security": [],
+        "summary": "Revoke an access token or a refresh-token family"
+      }
+    },
+    "/token": {
+      "post": {
+        "description": "Send the client_id registered with this issuer. A code exchange must use the same redirect_uri and PKCE verifier as the original request. The token endpoint uses no client secret.",
+        "operationId": "exchangeTokens",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenExchangeRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthTokenResponse"
+                }
+              }
+            },
+            "description": "Issued tokens."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid client, grant, verifier or grant type."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The application reached its token quota."
+          }
+        },
+        "security": [],
+        "summary": "Exchange a code with PKCE or rotate a refresh token"
+      }
+    },
+    "/userinfo": {
+      "get": {
+        "operationId": "userInfo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "sub": {
+                      "type": "string"
+                    },
+                    "veyns_level": {
+                      "const": "VA1"
+                    },
+                    "veyns_presence": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "sub",
+                    "veyns_presence",
+                    "veyns_level"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Account subject scoped to this application."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The access token is invalid, expired or inactive."
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "Read the signed-in subject"
+      }
+    },
+    "/v1/actions/consume": {
+      "post": {
+        "description": "Use this endpoint for browser action tokens only. A palm decision from POST /v1/approvals uses the request-specific acknowledgment endpoint.",
+        "operationId": "consumeActionReceipt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "action_digest": {
+                    "type": "string"
+                  },
+                  "jti": {
+                    "pattern": "^[A-Za-z0-9_-]{22}$",
+                    "type": "string"
+                  },
+                  "operation_id": {
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "jti",
+                  "action_digest",
+                  "operation_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "acknowledged": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "acknowledged"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The receipt was acknowledged for this operation."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The receipt is unknown, expired or does not match this action and client."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [
+          {
+            "applicationBackend": []
+          }
+        ],
+        "summary": "Acknowledge an earlier browser-action receipt"
+      }
+    },
+    "/v1/approvals": {
+      "post": {
+        "description": "New requests require an application with palm access, an eligible account, an active passkey, current consent and a verified scanner. If the issuer returns 409 scanner_required, reconnect and verify a scanner before creating a new approval. No request is created for this error. An identical retry can still return an existing request after scanner removal. Verify the signed approval and record the business operation once before acknowledging it.",
+        "operationId": "createApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approval"
+                }
+              }
+            },
+            "description": "Created approval or the same request returned on an exact idempotent replay."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Application or account palm access, active passkey or consent requirement was not met."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The subject has no sign-in link to this application."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Idempotency conflict, palm not linked, or verified scanner required."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [
+          {
+            "applicationBackend": []
+          }
+        ],
+        "summary": "Request palm approval for an application-linked subject"
+      }
+    },
+    "/v1/approvals/{request_id}": {
+      "get": {
+        "description": "Pending and verifying both indicate unfinished requests. Proceed only after the status is approved and your backend verifies the signed decision against the original operation. Reject all other terminal results.",
+        "operationId": "getApproval",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approval"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such approval belongs to this application."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [
+          {
+            "applicationBackend": []
+          }
+        ],
+        "summary": "Read the status and any signed approval"
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/v1/approvals/{request_id}/ack": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "acknowledgeApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acknowledgement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "acknowledged": {
+                      "const": true
+                    },
+                    "decision_id": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "acknowledged",
+                    "request_id",
+                    "decision_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "This decision was acknowledged for the stable operation ID."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such approval belongs to this application."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [
+          {
+            "applicationBackend": []
+          }
+        ],
+        "summary": "Acknowledge delivery using a stable business operation ID"
+      }
+    },
+    "/v1/approvals/{request_id}/cancel": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "request_id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "cancelApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "description": "If sending a body, send an empty JSON object.",
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approval"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such approval belongs to this application."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [
+          {
+            "applicationBackend": []
+          }
+        ],
+        "summary": "Cancel a pending request, including an active verification"
+      }
+    },
+    "/v1/authorize/prepare": {
+      "post": {
+        "description": "The browser SDK sends a PKCE request to the registered regional issuer. Navigate to the returned authorization_url on the web origin advertised by discovery. Include the exact action in the request body for a browser approval.",
+        "operationId": "prepareAuthorization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreparedAuthorization"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "authorization_url": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Authentication is required or the credential is invalid."
+          },
+          "403": {
+            "description": "The request is not permitted for this application."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate or quota limit reached."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The regional service is unavailable."
+          }
+        },
+        "security": [],
+        "summary": "Prepare a PKCE request without putting action details in a URL"
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Choose the registered regional issuer from https://id.veyns.io/regions.json. Check its discovery document before sending requests.",
+      "url": "https://{issuerHost}",
+      "variables": {
+        "issuerHost": {
+          "default": "uae.id.veyns.io",
+          "description": "Replace this example with the hostname of the regional issuer configured for your application. Keep existing accounts on their original issuer."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+name: Documentation or example problem
+description: Report a missing step, an incorrect reference or a problem in an example.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue will be public. Use invented values and describe the result in your own words.
+        Omit accounts, tokens, private links, logs, scans, templates and reader licenses.
+        Please report security issues [privately](https://id.veyns.io/security).
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Which area needs attention?
+      options:
+        - Authentication
+        - Approvals
+        - Palm recognition
+        - App listings
+        - Other documentation
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Guide, file or example
+      placeholder: identity/web-signin/README.md
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened and what did you expect?
+      description: For code examples, include the Bun version and steps using synthetic data.
+    validations:
+      required: true

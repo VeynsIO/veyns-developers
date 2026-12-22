@@ -1,0 +1,11 @@
+{
+  "name": "veyns-web-signin",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "engines": { "bun": ">=1.5.0" },
+  "scripts": {
+    "start": "bun start.mjs"
+  },
+  "dependencies": { "jose": "6.3.1" }
+}

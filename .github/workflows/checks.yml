@@ -1,0 +1,50 @@
+name: Developer examples
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the event commit
+        run: |
+          git init --quiet
+          git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Install Bun from the verified release archive
+        env:
+          VERSION: 1.5.0
+          SHA256: a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 \
+            "https://github.com/oven-sh/bun/releases/download/bun-v$VERSION/bun-linux-x64.zip" -o bun.zip
+          echo "$SHA256  bun.zip" | sha256sum --check
+          mkdir -p bun-bin
+          unzip -p bun.zip bun-linux-x64/bun > bun-bin/bun
+          chmod 755 bun-bin/bun
+          test "$(bun-bin/bun --version)" = "$VERSION"
+          echo "$RUNNER_TEMP/bun-bin" >> "$GITHUB_PATH"
+
+      - name: Check the guides, API contracts and offline examples
+        run: |
+          bun test ./tests
+          bun identity/action.mjs
+          bun identity/approvals.mjs
+          bun direct-palm/admission.mjs
+
+      - name: Check the sign-in service and its dependencies
+        working-directory: identity/web-signin
+        run: |
+          bun ci --ignore-scripts
+          bun audit
+          bun test

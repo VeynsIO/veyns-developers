@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.dat
+*.log
+*.zip
+*.sqlite*
+.DS_Store
+node_modules/
+coverage/

@@ -21,6 +21,11 @@ bun test
 
 The root tests cover guide links, API contracts and offline examples. The sign-in tests run a local server with temporary signing keys.
 
+Run `bun tools/check-contracts.mjs` with network access to compare the published API files and button stylesheet with this checkout. GitHub runs this check for each push and pull request and daily at 05:17 UTC.
+## Releases
+
+Use a numeric version heading such as `## 1.0.0` in [the change log](CHANGELOG.md). After all checks pass on the main branch, tag that commit with the corresponding version, for example `v1.0.0`. The release workflow verifies the tag, packages both API files and publishes their checksums.
+
 ## Dependency review
 
 The sign-in server uses the Web Crypto build of `jose` for token verification. Keep the dependency version exact. Review changes to `bun.lock`, including new dependencies and integrity hashes. Run the checks above with a fresh install before merging.

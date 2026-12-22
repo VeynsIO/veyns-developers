@@ -2,6 +2,8 @@
 
 The [browser SDK](https://id.veyns.io/veyns.js) handles the passkey prompt and return to your website. The [backend](server.mjs) verifies the ID token and starts a 15-minute session. This flow requires no palm reader or client secret.
 
+See the [button guide](https://id.veyns.io/docs/buttons) for translated labels, right-to-left text and appearance options. The [stylesheet](veyns-buttons.css) includes the Veyns mark. Keep the button disabled until a fresh challenge is ready.
+
 ## Install and test
 
 From the repository root, run these commands with Bun 1.5.0.

@@ -1,0 +1,53 @@
+/* Veyns ID buttons. The embedded mark identifies Veyns and is separate from the code license. */
+button.veyns-button {
+  --veyns-bg: #111;
+  --veyns-ink: #fff;
+  --veyns-hover: #272727;
+  box-sizing: border-box;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 48px;
+  max-inline-size: 100%;
+  padding: 9px 16px;
+  border: 1px solid #757575;
+  border-radius: 10px;
+  background: var(--veyns-bg);
+  color: var(--veyns-ink);
+  font: 600 .9375rem/1.4 system-ui, sans-serif;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  cursor: pointer;
+}
+button.veyns-button[hidden] { display: none; }
+button.veyns-button[data-theme="light"] {
+  --veyns-bg: #fff;
+  --veyns-ink: #111;
+  --veyns-hover: #f2f2f2;
+}
+button.veyns-button[data-shape="pill"] { border-radius: 999px; }
+button.veyns-button::before {
+  content: "";
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  background: center / contain no-repeat url("data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI4IiBoZWlnaHQ9IjI4IiB2aWV3Qm94PSIwIDAgMjggMjgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJTVkcgLSBBYnN0cmFjdCBCaW8tVmVpbiBDb25uZWN0aXZpdHkgTG9nbyI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0zLjUgOS42MjVDMy41IDExLjU1NjcgNS4wNjgzIDEzLjEyNSA3IDEzLjEyNUM4LjkzMTcgMTMuMTI1IDEwLjUgMTEuNTU2NyAxMC41IDkuNjI1QzEwLjUgNy42OTMzIDguOTMxNyA2LjEyNSA3IDYuMTI1QzUuMDY4MyA2LjEyNSAzLjUgNy42OTMzIDMuNSA5LjYyNUgzLjUiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGlkPSJWZWN0b3JfMiIgZD0iTTE3LjUgOS42MjVDMTcuNSAxMS41NTY3IDE5LjA2ODMgMTMuMTI1IDIxIDEzLjEyNUMyMi45MzE3IDEzLjEyNSAyNC41IDExLjU1NjcgMjQuNSA5LjYyNUMyNC41IDcuNjkzMyAyMi45MzE3IDYuMTI1IDIxIDYuMTI1QzE5LjA2ODMgNi4xMjUgMTcuNSA3LjY5MzMgMTcuNSA5LjYyNVY5LjYyNSIgZmlsbD0id2hpdGUiLz4KPHBhdGggaWQ9IlZlY3Rvcl8zIiBkPSJNMTAuNSAxOS4yNUMxMC41IDIxLjE4MTcgMTIuMDY4MyAyMi43NSAxNCAyMi43NUMxNS45MzE3IDIyLjc1IDE3LjUgMjEuMTgxNyAxNy41IDE5LjI1QzE3LjUgMTcuMzE4MyAxNS45MzE3IDE1Ljc1IDE0IDE1Ljc1QzEyLjA2ODMgMTUuNzUgMTAuNSAxNy4zMTgzIDEwLjUgMTkuMjVWMTkuMjUiIGZpbGw9IndoaXRlIi8+CjxnIGlkPSJWZWN0b3JfNCI+CjxwYXRoIGQ9Ik03IDkuNjI1TDE0IDE5LjI1TDcgOS42MjVNMjEgOS42MjVMMTQgMTkuMjVMMjEgOS42MjUiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik03IDkuNjI1TDE0IDE5LjI1TDcgOS42MjVNMjEgOS42MjVMMTQgMTkuMjVMMjEgOS42MjUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMi4xODc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9nPgo8L2c+Cjwvc3ZnPgo=");
+}
+button.veyns-button[data-theme="light"]::before { filter: invert(1); }
+button.veyns-button:enabled:hover { background: var(--veyns-hover); }
+button.veyns-button:enabled:active { border-color: currentColor; }
+button.veyns-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #111;
+}
+button.veyns-button:disabled { opacity: .6; cursor: default; }
+@media (forced-colors: active) {
+  button.veyns-button::before { display: none; }
+  button.veyns-button:focus-visible { outline-color: Highlight; }
+}

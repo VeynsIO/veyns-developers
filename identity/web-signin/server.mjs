@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 
 const page = await Bun.file(new URL('./index.html', import.meta.url)).text()
 const script = await Bun.file(new URL('./signin.js', import.meta.url)).text()
+const buttons = await Bun.file(new URL('./veyns-buttons.css', import.meta.url)).text()
 const seconds = () => Math.floor(Date.now() / 1000)
 
 function random() {
@@ -77,7 +78,7 @@ function summary(user) {
 export function createApp(config, keys, port = 3000) {
   const records = new Map()
   const host = new URL(config.origin).host
-  const policy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; " +
+  const policy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; style-src 'self'; img-src data:; " +
     "script-src 'self' https://id.veyns.io/veyns.js; connect-src 'self' " + config.issuerBase
   const server = Bun.serve({ hostname: '127.0.0.1', port, fetch: handleRequest })
   const cleanup = setInterval(() => {
@@ -107,6 +108,10 @@ export function createApp(config, keys, port = 3000) {
     if (route === 'GET /' || route === 'GET /auth/callback') {
       headers.set('Content-Type', 'text/html; charset=utf-8')
       return new Response(page, { headers })
+    }
+    if (route === 'GET /veyns-buttons.css') {
+      headers.set('Content-Type', 'text/css; charset=utf-8')
+      return new Response(buttons, { headers })
     }
     if (route === 'GET /signin.js') {
       headers.set('Content-Type', 'text/javascript; charset=utf-8')

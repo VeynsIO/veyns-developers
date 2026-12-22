@@ -15,6 +15,8 @@ On the backend, load the user and document from trusted records. Check access ri
 
 ### Browser
 
+Show the action before the [Approve with Veyns button](https://id.veyns.io/docs/buttons). Keep the action and expected result on your backend.
+
 1. Bind a fresh nonce to the browser session. Call `veyns.approve(action, { clientId, issuerBase, nonce, method: 'browser' })` from a click handler.
 2. Send `tokens.id_token` to the backend. Verify the token, require `veyns:browser` in `amr` and consume the original nonce once.
 3. If the popup closes, check the saved outcome before retrying. Use a fresh nonce for a new attempt. Same-tab return is available for sign-in only.

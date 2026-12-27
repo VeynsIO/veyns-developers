@@ -5,8 +5,8 @@ Use [Veyns ID](identity/README.md) to sign users in or request approval for a sp
 | Capability | Integration guide | Example |
 |---|---|---|
 | Authentication | [Veyns ID sign-in](https://id.veyns.io/docs/quickstart) | [Create a session with a passkey](identity/web-signin/README.md) |
-| Approvals | [Veyns ID approvals](https://id.veyns.io/docs/palm-approvals) | [Approve an action in the browser or Veyns Auth](identity/approvals.md) |
-| Palm recognition | [Direct Palm](https://veyns.io/developers/direct-palm) | [Check admission after a palm match](direct-palm/admission.mjs) |
+| Approvals | [Veyns ID approvals](https://id.veyns.io/docs/palm-approvals) | [Simulate browser and palm approvals](identity/approvals.md) |
+| Palm recognition | [Direct Palm](https://veyns.io/developers/direct-palm) | [Simulate admission after a palm match](direct-palm/admission.mjs) |
 
 ## Passkey sign-in
 
@@ -43,7 +43,7 @@ Browse the [Veyns ID API](https://id.veyns.io/docs/api/identity) and [Direct Pal
 | [Veyns ID](identity/openapi.json) | Use the verified issuer and the application's subject identifier |
 | [Direct Palm](direct-palm/openapi.json) | Use the assigned Palm Server origin and the returned `palmId` |
 
-Your backend checks access rights before it performs the requested operation.
+Your backend verifies the result and checks access rights before it performs the requested operation. If you generate clients from these specifications, review the [change log](CHANGELOG.md) for required fields and run the [contract tests](CONTRIBUTING.md).
 
 ## App listings and support
 

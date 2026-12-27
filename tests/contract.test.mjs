@@ -59,11 +59,18 @@ test('Direct Palm exposes the four scoped POST operations for the assigned origi
     'POST /api/tee/templates/enrollments/{clientEnrollmentId}/ack',
     'POST /api/v2/authenticate'
   ].sort())
+  const consent = direct.components.parameters.BiometricConsent
+  expect(consent.in).toBe('header')
+  expect(consent.name).toBe('X-Veyns-Biometric-Consent')
+  expect(consent.required).toBe(true)
+  expect(consent.schema.type).toBe('string')
+  expect(consent.schema.minLength).toBeGreaterThan(0)
   for (const [path, { post }] of Object.entries(direct.paths)) {
     expect(guide).toContain(path)
     expect(post['x-required-scopes']).toStrictEqual([path.endsWith('/authenticate') ? 'authenticate' : 'enroll'])
     expect(post.security).toStrictEqual([{ BearerToken: [] }])
-    expect(post.parameters.some(p => p.$ref === '#/components/parameters/BiometricConsent')).toBe(true)
+    expect(post.parameters.filter(p => p.$ref === '#/components/parameters/BiometricConsent')).toHaveLength(1)
+    expect(post.responses[403].$ref).toBe('#/components/responses/Forbidden')
   }
 })
 

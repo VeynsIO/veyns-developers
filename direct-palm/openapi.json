@@ -11,11 +11,13 @@
       },
       "parameters" : {
          "BiometricConsent" : {
-            "description" : "Required on consent-enforcing installations. Obtain a fresh assertion from the trusted issuer for the method, path, exact body bytes and bearer credential.",
+            "description" : "Obtain a fresh signed assertion from the site's consent issuer for every POST, including retries. Bind it to the method, path, exact body bytes and bearer credential. Send one header per request.",
             "in" : "header",
             "name" : "X-Veyns-Biometric-Consent",
-            "required" : false,
+            "required" : true,
             "schema" : {
+               "maxLength" : 4096,
+               "minLength" : 1,
                "type" : "string"
             }
          },
@@ -62,10 +64,56 @@
             },
             "type" : "object"
          },
+         "AuthenticateFailure" : {
+            "allOf" : [
+               {
+                  "$ref" : "#/components/schemas/AuthenticateResponse"
+               },
+               {
+                  "properties" : {
+                     "success" : {
+                        "const" : false,
+                        "type" : "boolean"
+                     }
+                  },
+                  "type" : "object"
+               }
+            ]
+         },
          "AuthenticateResponse" : {
+            "description" : "A successful match requires success true and a valid top-level palmId. A failed response has success false and a missing or null palmId. Deny the action on any failure or invalid response.",
+            "oneOf" : [
+               {
+                  "properties" : {
+                     "palmId" : {
+                        "$ref" : "#/components/schemas/PalmId"
+                     },
+                     "success" : {
+                        "const" : true,
+                        "type" : "boolean"
+                     }
+                  },
+                  "required" : [
+                     "palmId"
+                  ],
+                  "type" : "object"
+               },
+               {
+                  "properties" : {
+                     "palmId" : {
+                        "type" : "null"
+                     },
+                     "success" : {
+                        "const" : false,
+                        "type" : "boolean"
+                     }
+                  },
+                  "type" : "object"
+               }
+            ],
             "properties" : {
                "code" : {
-                  "description" : "Optional machine-readable result, including BIOMETRIC_STEP_UP_REQUIRED on HTTP 428.",
+                  "description" : "Optional machine-readable result. BIOMETRIC_NO_MATCH and IDENTITY_INACTIVE deny access. BIOMETRIC_STEP_UP_REQUIRED on HTTP 428 requests additional capture.",
                   "type" : "string"
                },
                "confidence" : {
@@ -111,7 +159,8 @@
                      {
                         "type" : "null"
                      }
-                  ]
+                  ],
+                  "description" : "Required and non-null on success. Never fall back to a compatibility alias."
                },
                "retryAllowed" : {
                   "description" : "Whether the server permits a new capture after rejection.",
@@ -297,20 +346,23 @@
             "type" : "object"
          },
          "EnrollmentReceiptEnvelope" : {
-            "description" : "Protected receipt for the originating capture client. Preserve and forward the complete object. This receipt confirms delivery only.",
+            "description" : "Protected receipt for the originating client. Preserve the full envelope. Verify the decrypted version 2 receipt against the pending enrollment and receiptDigest before signing the acknowledgment.",
             "properties" : {
                "ciphertext" : {
-                  "$ref" : "#/components/schemas/Base64"
+                  "$ref" : "#/components/schemas/ReceiptBase64"
                },
                "contentAlgorithm" : {
                   "const" : "AES-256-GCM",
                   "type" : "string"
                },
                "encryptedKey" : {
-                  "$ref" : "#/components/schemas/Base64"
+                  "$ref" : "#/components/schemas/ReceiptBase64"
                },
                "iv" : {
-                  "$ref" : "#/components/schemas/Base64"
+                  "contentEncoding" : "base64",
+                  "description" : "Base64 encoding of the 12-byte initialization vector.",
+                  "pattern" : "^[A-Za-z0-9+/]{16}$",
+                  "type" : "string"
                },
                "keyAlgorithm" : {
                   "const" : "RSA-OAEP-256-MGF1-SHA1",
@@ -321,37 +373,43 @@
                   "type" : "integer"
                }
             },
+            "required" : [
+               "version",
+               "keyAlgorithm",
+               "contentAlgorithm",
+               "encryptedKey",
+               "iv",
+               "ciphertext"
+            ],
             "type" : "object"
          },
          "EnrollmentSuccess" : {
+            "description" : "Both hands enrolled under the current dual_hand_high_assurance profile. Keep the link inactive until the server acknowledges receipt delivery for this attempt. A missing or invalid receipt requires signed recovery.",
             "properties" : {
                "clientEnrollmentId" : {
-                  "type" : [
-                     "string",
-                     "null"
-                  ]
+                  "$ref" : "#/components/schemas/SafeIdentifier",
+                  "description" : "Must equal the original clientEnrollmentId."
                },
                "dualHandComplete" : {
+                  "const" : true,
+                  "description" : "Both hands were stored. The link remains inactive until the server confirms ACKED.",
                   "type" : "boolean"
                },
                "dualHandRequired" : {
+                  "const" : true,
                   "type" : "boolean"
                },
                "enrolledHands" : {
                   "items" : {
                      "$ref" : "#/components/schemas/HandSide"
                   },
-                  "type" : "array"
+                  "maxItems" : 2,
+                  "minItems" : 2,
+                  "type" : "array",
+                  "uniqueItems" : true
                },
                "enrollmentReceipt" : {
-                  "anyOf" : [
-                     {
-                        "$ref" : "#/components/schemas/EnrollmentReceiptEnvelope"
-                     },
-                     {
-                        "type" : "null"
-                     }
-                  ]
+                  "$ref" : "#/components/schemas/EnrollmentReceiptEnvelope"
                },
                "message" : {
                   "type" : "string"
@@ -360,15 +418,12 @@
                   "$ref" : "#/components/schemas/PalmId"
                },
                "receiptDigest" : {
-                  "description" : "SHA-256 of the receipt plaintext (dual-hand profile).",
+                  "description" : "Lowercase hexadecimal SHA-256 of the exact decrypted receipt bytes, before parsing or reserializing.",
                   "pattern" : "^[0-9a-f]{64}$",
-                  "type" : [
-                     "string",
-                     "null"
-                  ]
+                  "type" : "string"
                },
                "replayed" : {
-                  "description" : "True when a stored response was replayed",
+                  "description" : "True for a stored response, including a successful recovery.",
                   "type" : "boolean"
                },
                "success" : {
@@ -384,7 +439,13 @@
             "required" : [
                "success",
                "palmId",
-               "userId"
+               "userId",
+               "clientEnrollmentId",
+               "dualHandRequired",
+               "dualHandComplete",
+               "enrolledHands",
+               "enrollmentReceipt",
+               "receiptDigest"
             ],
             "type" : "object"
          },
@@ -426,6 +487,12 @@
             ],
             "type" : "object"
          },
+         "ReceiptBase64" : {
+            "contentEncoding" : "base64",
+            "minLength" : 1,
+            "pattern" : "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+            "type" : "string"
+         },
          "ReceiptRecoveryRequest" : {
             "properties" : {
                "signature" : {
@@ -454,7 +521,7 @@
       },
       "securitySchemes" : {
          "BearerToken" : {
-            "description" : "Keep the token on the company backend. The x-required-scopes field lists the scope for each operation.",
+            "description" : "Use separate backend tokens for enroll and authenticate. Each token has exactly one scope. The x-required-scopes field specifies which token to send.",
             "scheme" : "bearer",
             "type" : "http"
          }
@@ -464,7 +531,7 @@
       "contact" : {
          "name" : "Veyns"
       },
-      "description" : "API reference for backend integrations using a provisioned Veyns capture client.\nUse the assigned HTTPS base URL and an API token with the required operation scope.\nFor all four operations, use an identity installation that issues the enroll scope\n(payment module disabled). Direct identification requires an identification-enabled\nserver mode. The site operator supplies its capture and enrollment policy.\nCapture requests are forwarded intact. Response schemas and recovery requests are\nspecified below. The capture producer contract is supplied during provisioning.\n\nThe API returns an opaque palmId. Your application owns the relationship between\nthat identifier and its own user records, pending actions and sessions. Credentials\non the same deployment share an identity population. Scopes do not isolate customers.\nSeparate customer accounts and request-bound result delivery are not provided by\nthis API. Integration access requires a provisioned deployment and capture client.\n\nOn a deployment with biometric consent enforcement enabled, enrollment,\nauthentication, recovery and ACK POSTs also require X-Veyns-Biometric-Consent,\na short-lived request-bound assertion issued by its trusted Identity companion.\nMissing, stale, replayed or invalid consent returns HTTP 403 with code\nBIOMETRIC_CONSENT_REQUIRED. A consent Boolean from a client is insufficient.\nObtain the deployment's consent integration profile before sending biometric data.\nThis control is additional to the normal Bearer credential and request checks.",
+      "description" : "Direct Palm 3.0.0 covers the provisioned direct deployment in auth_only mode with the dual_hand_high_assurance enrollment profile. Use the HTTPS origin and licensed capture client supplied for your site. Regional Veyns ID, payment services and legacy single-hand enrollment have separate contracts.\n\nKeep active, separate bearer tokens for enroll and authenticate on your backend. Send only the token for the operation. Every POST, including recovery, acknowledgment and retries, requires a fresh X-Veyns-Biometric-Consent assertion from the site's trusted issuer. Invalid or missing consent returns HTTP 403 with BIOMETRIC_CONSENT_REQUIRED. Forward the exact JSON bytes without cookies or query parameters.\n\nBoth hands enroll under one palmId. Keep the account link inactive until the originating client verifies the protected receipt and the server confirms ACKED. The site can require one or both hands for identification.\n\nOne deployment shares one gallery. Scopes control operations. Use separate deployments and data stores for isolated galleries. Map the assigned origin and palmId to your own records. Your backend binds each response to a pending request and checks eligibility before granting access.",
       "summary" : "Palm authentication and enrollment.",
       "title" : "Veyns Palm API",
       "version" : "3.0.0",
@@ -474,7 +541,7 @@
    "paths" : {
       "/api/tee/templates/enroll/unique" : {
          "post" : {
-            "description" : "Submit the complete enrollment JSON produced by the provisioned Veyns capture client.\nThe client manages capture, the enrollment attempt ID and protected recovery state.\nDuplicate palms are rejected. With dual-hand enrollment, both hands belong to one\nidentity and the receipt must be acknowledged before authentication is enabled.\n\nA successful submission is not delivery confirmation. Return the entire response\nto the originating capture client. After a timeout or lost response, preserve the\nsame clientEnrollmentId, request, terminal and recovery key. An identical retry\nreplays the stored response. Changed request contents conflict. Recover the original\nattempt instead of enrolling again under a new ID.",
+            "description" : "Forward the complete enrollment JSON from the provisioned capture client. Both hands enroll together. The server rejects duplicate palms.\n\nReturn the complete response to the originating client. Keep the link inactive. If the reply is lost, incomplete or invalid, retain the clientEnrollmentId, original request, terminal and recovery key. Use signed recovery for this attempt. An identical retry can replay the stored response. Changing the request under the same ID causes a conflict. Never start another attempt to resolve an unknown outcome.",
             "operationId" : "enrollUnique",
             "parameters" : [
                {
@@ -500,7 +567,7 @@
                         }
                      }
                   },
-                  "description" : "Enrollment created or replayed. Dual-hand enrollment still requires receipt acknowledgement."
+                  "description" : "Both hands stored or the original response replayed. Receipt acknowledgment is still required."
                },
                "400" : {
                   "content" : {
@@ -731,11 +798,27 @@
                   "content" : {
                      "application/json" : {
                         "schema" : {
-                           "$ref" : "#/components/schemas/EnrollmentSuccess"
+                           "allOf" : [
+                              {
+                                 "$ref" : "#/components/schemas/EnrollmentSuccess"
+                              },
+                              {
+                                 "properties" : {
+                                    "replayed" : {
+                                       "const" : true,
+                                       "type" : "boolean"
+                                    }
+                                 },
+                                 "required" : [
+                                    "replayed"
+                                 ],
+                                 "type" : "object"
+                              }
+                           ]
                         }
                      }
                   },
-                  "description" : "Stored enrollment response with `replayed: true`."
+                  "description" : "Original enrollment and complete receipt, with replayed set to true. Keep the link inactive until ACKED."
                },
                "202" : {
                   "content" : {
@@ -827,7 +910,7 @@
       },
       "/api/v2/authenticate" : {
          "post" : {
-            "description" : "Submit the complete JSON request produced by a provisioned Veyns capture client.\nTreat the capture request as opaque. Preserve all fields and values. This is not\nan image-upload endpoint. Creating a capture producer requires separate provisioning.\n\nCheck the match result even after HTTP 200. Accept only success: true\nwith a non-empty palmId. A false outcome can mean no match, an invalid capture,\nan incomplete enrollment or temporary unavailability. Do not branch on message\ntext or require a numeric confidence score. The response is identity evidence.\nYour backend binds the result to its own pending action and manages its session.\nNo signed assertion, callback or request-bound application result is issued.",
+            "description" : "Forward the exact JSON bytes from the provisioned capture client. Follow the site's one-hand or two-hand identification policy.\n\nRequire HTTP 200, success true and a valid top-level palmId. A missing code on failure leaves the cause unknown. Never branch on message text or require a numeric confidence score. Bind the response to the pending operation on your backend. The server does not issue a signed application result or callback.",
             "operationId" : "authenticate",
             "parameters" : [
                {
@@ -880,13 +963,13 @@
                         }
                      }
                   },
-                  "description" : "Match outcome."
+                  "description" : "Match outcome. Accept only success true with a valid top-level palmId. A failure may indicate a mismatch, an inactive enrollment, an invalid capture or service unavailability."
                },
                "400" : {
                   "content" : {
                      "application/json" : {
                         "schema" : {
-                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                           "$ref" : "#/components/schemas/AuthenticateFailure"
                         }
                      }
                   },
@@ -909,7 +992,7 @@
                   "content" : {
                      "application/json" : {
                         "schema" : {
-                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                           "$ref" : "#/components/schemas/AuthenticateFailure"
                         }
                      }
                   },
@@ -919,7 +1002,7 @@
                   "content" : {
                      "application/json" : {
                         "schema" : {
-                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                           "$ref" : "#/components/schemas/AuthenticateFailure"
                         }
                      }
                   },
@@ -929,7 +1012,7 @@
                   "content" : {
                      "application/json" : {
                         "schema" : {
-                           "$ref" : "#/components/schemas/AuthenticateResponse"
+                           "$ref" : "#/components/schemas/AuthenticateFailure"
                         }
                      }
                   },

@@ -40,6 +40,16 @@
         "type": "object"
       },
       "Approval": {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "approved"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
         "properties": {
           "acknowledged": {
             "type": "boolean"
@@ -53,9 +63,14 @@
                 ]
               },
               "digest": {
+                "description": "Base64url SHA-256 digest of the canonical action. Compare it with the digest computed from the saved statement and details.",
+                "minLength": 1,
+                "pattern": "\\S",
                 "type": "string"
               },
               "statement": {
+                "minLength": 1,
+                "pattern": "\\S",
                 "type": "string"
               }
             },
@@ -74,6 +89,8 @@
             "type": "string"
           },
           "challenge": {
+            "minLength": 1,
+            "pattern": "\\S",
             "type": "string"
           },
           "created_at": {
@@ -81,9 +98,15 @@
             "type": "integer"
           },
           "decision": {
+            "description": "Signed decision JWT. Verify the signature, claims and action against the saved request before executing the operation.",
+            "minLength": 1,
+            "pattern": "\\S",
             "type": "string"
           },
           "decision_id": {
+            "description": "Must equal the verified decision JWT jti.",
+            "minLength": 1,
+            "pattern": "\\S",
             "type": "string"
           },
           "expires_at": {
@@ -94,6 +117,8 @@
             "const": "approval"
           },
           "request_id": {
+            "minLength": 1,
+            "pattern": "\\S",
             "type": "string"
           },
           "requesting": {
@@ -124,8 +149,15 @@
           "status",
           "challenge",
           "required_method",
-          "expires_at"
+          "expires_at",
+          "action"
         ],
+        "then": {
+          "required": [
+            "decision",
+            "decision_id"
+          ]
+        },
         "type": "object"
       },
       "ApprovalRequest": {
@@ -738,7 +770,7 @@
                 }
               }
             },
-            "description": "The receipt was acknowledged for this operation."
+            "description": "The receipt was acknowledged. Associate the confirmation with the saved operation. The response does not echo identifiers."
           },
           "400": {
             "content": {
@@ -832,7 +864,7 @@
                 }
               }
             },
-            "description": "Created approval or the same request returned on an exact idempotent replay."
+            "description": "A new request is pending. An exact retry with the same body and idempotency key returns the original request in its current state. An approved retry includes the signed decision and its ID."
           },
           "400": {
             "content": {
@@ -1040,9 +1072,13 @@
                       "const": true
                     },
                     "decision_id": {
+                      "minLength": 1,
+                      "pattern": "\\S",
                       "type": "string"
                     },
                     "request_id": {
+                      "minLength": 1,
+                      "pattern": "\\S",
                       "type": "string"
                     }
                   },
@@ -1055,7 +1091,7 @@
                 }
               }
             },
-            "description": "This decision was acknowledged for the stable operation ID."
+            "description": "Match both returned identifiers to the stored request and verified decision. A retry with the same operation ID returns the same confirmation."
           },
           "400": {
             "content": {
@@ -1251,18 +1287,24 @@
                 "schema": {
                   "properties": {
                     "authorization_url": {
+                      "description": "Check the expected web origin and the /authorize path before navigation. Reject embedded credentials.",
                       "format": "uri",
+                      "minLength": 1,
                       "type": "string"
                     },
                     "expires_in": {
+                      "minimum": 1,
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "authorization_url"
+                  ],
                   "type": "object"
                 }
               }
             },
-            "description": "Successful response"
+            "description": "The URL starts the prepared authorization. expires_in is the remaining lifetime in seconds."
           },
           "400": {
             "content": {

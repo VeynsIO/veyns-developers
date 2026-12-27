@@ -32,6 +32,8 @@ jobs:
 
       - name: Check the guides, API contracts and offline examples
         run: |
+          bun ci --ignore-scripts
+          bun audit
           bun test ./tests
           bun identity/action.mjs
           bun identity/approvals.mjs
